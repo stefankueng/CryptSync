@@ -1,6 +1,6 @@
 // CryptSync - A folder sync tool with encryption
 
-// Copyright (C) 2012-2014, 2016, 2019, 2021 - Stefan Kueng
+// Copyright (C) 2012-2014, 2016, 2019, 2021, 2026 - Stefan Kueng
 
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -87,7 +87,7 @@ int APIENTRY _tWinMain(HINSTANCE hInstance,
                              L"/decryptonly  : mirrors from dst to src, but does not mirror deletions\n"
                              L"/use7z        : use .7z instead of .cryptsync extension\n"
                              L"/useGPG       : use GnuPG encryption\n"
-                             L"/fat          : use FAT write time accuracy (2s)\n"
+                             L"/fat          : use timestamp precision workaround (2s resolution)\n"
                              L"/nosyncdeleted: don't sync file deletions\n"
                              L"/resetarchiveattr: reset archive attribute on original file\n" 
                              L"/ignore       : ignore patterns\n"

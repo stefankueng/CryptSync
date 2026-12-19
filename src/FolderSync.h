@@ -1,6 +1,6 @@
 // CryptSync - A folder sync tool with encryption
 
-// Copyright (C) 2012-2016, 2018-2019, 2021, 2023-2024 - Stefan Kueng
+// Copyright (C) 2012-2016, 2018-2019, 2021, 2023-2024, 2026 - Stefan Kueng
 
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -78,9 +78,10 @@ public:
     void                           DecryptOnly(bool b) { m_decryptOnly = b; }
     bool                           IsRunning() const { return m_bRunning != 0; }
 
-    // puclic only for tests
+    // public only for tests
     static std::wstring            GetDecryptedFilename(const std::wstring& filename, const std::wstring& password, bool encryptName, bool newEncryption, bool use7Z, bool useGpg);
     static std::wstring            GetEncryptedFilename(const std::wstring& filename, const std::wstring& password, bool encryptName, bool newEncryption, bool use7Z, bool useGpg);
+    static LONG                    CompareFileTimes(const FILETIME& left, const FILETIME& right, bool timestampPrecisionWorkaround);
 
 private:
     static unsigned int __stdcall SyncFolderThreadEntry(void* pContext);

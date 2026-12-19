@@ -4,9 +4,9 @@
     <Platform Name="Win32" />
     <Platform Name="x64" />
   </Configurations>
-  <Project Path="lzma/7Zip.vcxproj" />
-  <Project Path="src/CryptSync.vcxproj" />
-  <Project Path="Tests/Tests.vcxproj">
+  <Project Path="lzma/7Zip.vcxproj" Id="1eb8b4af-2f14-4379-8875-b75c1ec7c9f2" />
+  <Project Path="src/CryptSync.vcxproj" Id="ada7afad-86d9-4690-aeef-065b86b244a1" />
+  <Project Path="Tests/Tests.vcxproj" Id="8e4a5cd5-3b72-4fa1-915d-03c1e97f9752">
     <Platform Solution="Debug|ARM64" Project="Win32" />
     <Platform Solution="Release|ARM64" Project="x64" />
     <Build Solution="*|ARM64" Project="false" />

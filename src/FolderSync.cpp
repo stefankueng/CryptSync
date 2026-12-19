@@ -1,6 +1,6 @@
 // CryptSync - A folder sync tool with encryption
 
-// Copyright (C) 2012-2016, 2018-2021, 2023-2024 - Stefan Kueng
+// Copyright (C) 2012-2016, 2018-2021, 2023-2024, 2026 - Stefan Kueng
 
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -417,45 +417,7 @@ void CFolderSync::SyncFile(const std::wstring& plainPath, const PairData& pt)
         return;
     if (fDdataCrypt.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         return;
-    LONG cmp = CompareFileTime(&fDataOrig.ftLastWriteTime, &fDdataCrypt.ftLastWriteTime);
-    if (pt.m_fat)
-    {
-        // round up to two seconds accuracy
-        ULONGLONG qwResult;
-        qwResult = (static_cast<ULONGLONG>(fDataOrig.ftLastWriteTime.dwHighDateTime) << 32) + fDataOrig.ftLastWriteTime.dwLowDateTime;
-        if (qwResult % 20000000UL)
-        {
-            qwResult += 20000000UL;
-            qwResult /= 20000000UL;
-            qwResult *= 20000000UL;
-        }
-        fDataOrig.ftLastWriteTime.dwLowDateTime  = static_cast<DWORD>(qwResult & 0xFFFFFFFF);
-        fDataOrig.ftLastWriteTime.dwHighDateTime = static_cast<DWORD>(qwResult >> 32);
-
-        ULONGLONG qwResult2                      = (static_cast<ULONGLONG>(fDdataCrypt.ftLastWriteTime.dwHighDateTime) << 32) + fDdataCrypt.ftLastWriteTime.dwLowDateTime;
-        if (qwResult2 % 20000000UL)
-        {
-            qwResult2 += 20000000UL;
-            qwResult2 /= 20000000UL;
-            qwResult2 *= 20000000UL;
-        }
-        fDdataCrypt.ftLastWriteTime.dwLowDateTime  = static_cast<DWORD>(qwResult2 & 0xFFFFFFFF);
-        fDdataCrypt.ftLastWriteTime.dwHighDateTime = static_cast<DWORD>(qwResult2 >> 32);
-        cmp                                        = CompareFileTime(&fDataOrig.ftLastWriteTime, &fDdataCrypt.ftLastWriteTime);
-
-        // if the difference is smaller than 4 seconds (twice the FAT limit),
-        // then assume the times are equal.
-        if (qwResult > qwResult2)
-        {
-            if ((qwResult - qwResult2) < 40000000UL)
-                cmp = 0;
-        }
-        else
-        {
-            if ((qwResult2 - qwResult) < 40000000UL)
-                cmp = 0;
-        }
-    }
+    LONG cmp = CompareFileTimes(fDataOrig.ftLastWriteTime, fDdataCrypt.ftLastWriteTime, pt.m_fat);
     if (cmp < 0)
     {
         CCircularLog::Instance()(L"INFO:    original file is older: %s : %s, %s : %s",
@@ -688,54 +650,7 @@ int CFolderSync::SyncFolder(const PairData& pt)
         }
         else
         {
-            LONG cmp = 0;
-            if (pt.m_fat)
-            {
-                // round up to two seconds accuracy
-                FILETIME ft1{};
-                ft1.dwLowDateTime  = it->second.ft.dwLowDateTime;
-                ft1.dwHighDateTime = it->second.ft.dwHighDateTime;
-                FILETIME ft2{};
-                ft2.dwLowDateTime  = cryptIt->second.ft.dwLowDateTime;
-                ft2.dwHighDateTime = cryptIt->second.ft.dwHighDateTime;
-
-                ULONGLONG qwResult;
-                qwResult = (static_cast<ULONGLONG>(ft1.dwHighDateTime) << 32) + ft1.dwLowDateTime;
-                if (qwResult % 20000000UL)
-                {
-                    qwResult += 20000000UL;
-                    qwResult /= 20000000UL;
-                    qwResult *= 20000000UL;
-                }
-                ft1.dwLowDateTime   = static_cast<DWORD>(qwResult & 0xFFFFFFFF);
-                ft1.dwHighDateTime  = static_cast<DWORD>(qwResult >> 32);
-
-                ULONGLONG qwResult2 = (static_cast<ULONGLONG>(ft2.dwHighDateTime) << 32) + ft2.dwLowDateTime;
-                if (qwResult2 % 20000000UL)
-                {
-                    qwResult2 += 20000000UL;
-                    qwResult2 /= 20000000UL;
-                    qwResult2 *= 20000000UL;
-                }
-                ft2.dwLowDateTime  = static_cast<DWORD>(qwResult2 & 0xFFFFFFFF);
-                ft2.dwHighDateTime = static_cast<DWORD>(qwResult2 >> 32);
-
-                cmp                = CompareFileTime(&ft1, &ft2);
-                // if the difference is smaller than 4 seconds (twice the FAT limit),
-                // then assume the times are equal.
-                if (qwResult > qwResult2)
-                {
-                    if ((qwResult - qwResult2) < 40000000UL)
-                        cmp = 0;
-                }
-                else
-                {
-                    if ((qwResult2 - qwResult) < 40000000UL)
-                        cmp = 0;
-                }
-            }
-            else
-                cmp = CompareFileTime(&it->second.ft, &cryptIt->second.ft);
+            LONG cmp = CompareFileTimes(it->second.ft, cryptIt->second.ft, pt.m_fat);
             if (cmp < 0)
             {
                 CCircularLog::Instance()(L"INFO:    original file is older: %s : %s, %s : %s",
@@ -1735,7 +1650,25 @@ std::wstring CFolderSync::GetFileTimeStringForLog(const FILETIME& ft)
     FileTimeToSystemTime(&ft, &stUtc);
     SystemTimeToTzSpecificLocalTime(nullptr, &stUtc, &stLocal);
 
-    return CStringUtils::Format(L"%02d.%02d.%02d - %02d:%02d:%02d:%03d",
-                                stLocal.wDay, stLocal.wMonth, stLocal.wYear,
-                                stLocal.wHour, stLocal.wMinute, stLocal.wSecond, stLocal.wMilliseconds);
+    const ULONGLONG ticks = (static_cast<ULONGLONG>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+    wchar_t fraction[32] = {};
+    swprintf_s(fraction, L"%02d.%02d.%02d - %02d:%02d:%02d.%07llu (ticks=%llu)",
+               stLocal.wDay, stLocal.wMonth, stLocal.wYear,
+               stLocal.wHour, stLocal.wMinute, stLocal.wSecond,
+               ticks % 10000000ULL, ticks);
+    return fraction;
+}
+
+LONG CFolderSync::CompareFileTimes(const FILETIME& left, const FILETIME& right, bool timestampPrecisionWorkaround)
+{
+    const ULONGLONG leftTicks = (static_cast<ULONGLONG>(left.dwHighDateTime) << 32) | left.dwLowDateTime;
+    const ULONGLONG rightTicks = (static_cast<ULONGLONG>(right.dwHighDateTime) << 32) | right.dwLowDateTime;
+    const ULONGLONG difference = leftTicks > rightTicks ? leftTicks - rightTicks : rightTicks - leftTicks;
+
+    // 100-nanosecond FILETIME ticks: 10,000 = 1 ms, 20,000,000 = 2 s.
+    const ULONGLONG tolerance = timestampPrecisionWorkaround ? 20000000ULL : 10000ULL;
+    if (difference <= tolerance)
+        return 0;
+
+    return CompareFileTime(&left, &right);
 }

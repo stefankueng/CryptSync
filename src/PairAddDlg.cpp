@@ -1,6 +1,6 @@
 // CryptSync - A folder sync tool with encryption
 
-// Copyright (C) 2012-2016, 2019, 2021 - Stefan Kueng
+// Copyright (C) 2012-2016, 2019, 2021, 2026 - Stefan Kueng
 
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -86,6 +86,7 @@ LRESULT CPairAddDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
             AddToolTip(IDC_NOSYNC, L"File masks, separated by '|' example: *.jpg|*.zip");
             AddToolTip(IDC_SYNCDELETED, L"Delete files in original/encrypted if missing from encrypted/original (not applicable to Both Ways sync direction) ");
             AddToolTip(IDC_NEWNAMEENCRYPTION, L"New encryption method for names:\r\nUses less characters, but is harder to 'read' and not all filesystems support these characters.");
+            AddToolTip(IDC_FAT, L"For cloud and virtual filesystems: treat timestamp differences of 2 seconds or less as unchanged.");
             AddToolTip(IDC_RESETORIGINALARCH, L"Reset archive attribute on original after succsssful encryption / copy");
 
             // the path edit control should work as a drop target for files and folders

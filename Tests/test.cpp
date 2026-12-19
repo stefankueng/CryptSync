@@ -39,3 +39,36 @@ TEST(NameEncryption, encrypt_new_encryption2)
     auto encryptedFilename = CFolderSync::GetEncryptedFilename(L"filenam.txt", L"password", true, true, true, false);
     EXPECT_EQ(encryptedFilename, L"板浜慴殐樕榛毛时.7z");
 }
+
+TEST(TimestampComparison, subMillisecondDifferenceIsEqual)
+{
+    FILETIME left  = {10000000, 0};
+    FILETIME right = left;
+    right.dwLowDateTime -= 8895;
+
+    EXPECT_EQ(CFolderSync::CompareFileTimes(left, right, false), 0);
+}
+
+TEST(TimestampComparison, FATToleranceIsExactlyTwoSeconds)
+{
+    FILETIME baseline = {10000000, 0};
+    FILETIME atTwoSeconds = baseline;
+    atTwoSeconds.dwLowDateTime += 20000000;
+
+    EXPECT_EQ(CFolderSync::CompareFileTimes(baseline, atTwoSeconds, true), 0);
+
+    atTwoSeconds.dwLowDateTime++;
+    EXPECT_NE(CFolderSync::CompareFileTimes(baseline, atTwoSeconds, true), 0);
+}
+
+TEST(TimestampComparison, oneMillisecondToleranceWithoutWorkaround)
+{
+    FILETIME baseline = {10000000, 0};
+    FILETIME atOneMillisecond = baseline;
+    atOneMillisecond.dwLowDateTime += 10000;
+
+    EXPECT_EQ(CFolderSync::CompareFileTimes(baseline, atOneMillisecond, false), 0);
+
+    atOneMillisecond.dwLowDateTime++;
+    EXPECT_NE(CFolderSync::CompareFileTimes(baseline, atOneMillisecond, false), 0);
+}
