@@ -1651,7 +1651,7 @@ std::wstring CFolderSync::GetFileTimeStringForLog(const FILETIME& ft)
     SystemTimeToTzSpecificLocalTime(nullptr, &stUtc, &stLocal);
 
     const ULONGLONG ticks = (static_cast<ULONGLONG>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
-    wchar_t fraction[32] = {};
+    wchar_t fraction[1024] = {};
     swprintf_s(fraction, L"%02d.%02d.%02d - %02d:%02d:%02d.%07llu (ticks=%llu)",
                stLocal.wDay, stLocal.wMonth, stLocal.wYear,
                stLocal.wHour, stLocal.wMinute, stLocal.wSecond,
