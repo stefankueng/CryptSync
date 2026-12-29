@@ -5,3 +5,5 @@
 [bugtraq]
 	url = https://github.com/stefankueng/CryptSync/issues/%BUGID%
 	logregex = "([Cc]loses?)?:?(\\s*(,|and)?\\s*#\\d+)+\n(\\d+)"
+[tgit]
+	projectlanguage = 1033
